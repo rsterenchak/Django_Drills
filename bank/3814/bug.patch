@@ -1,0 +1,13 @@
+diff --git a/events/models.py b/events/models.py
+index d2786fc..2dcf3fd 100644
+--- a/events/models.py
++++ b/events/models.py
+@@ -27,7 +27,7 @@ class User(AbstractUser):
+ 
+ 
+ class Event(models.Model):
+-    CATEGORIES = ["Tech", "Music", "Sports", "Food", "Art"]
++    CATEGORIES = ["Tech", "Music", "Sport", "Food", "Art"]
+     CATEGORY_CHOICES = [(name, name) for name in CATEGORIES]
+ 
+     title = models.CharField(max_length=200)

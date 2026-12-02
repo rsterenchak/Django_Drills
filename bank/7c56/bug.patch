@@ -1,0 +1,13 @@
+diff --git a/events/models.py b/events/models.py
+index d2786fc..447ccb8 100644
+--- a/events/models.py
++++ b/events/models.py
+@@ -64,7 +64,7 @@ class Event(models.Model):
+ 
+     @property
+     def seats_left(self):
+-        return max(self.capacity - self.going_count, 0)
++        return max(self.capacity - self.rsvps.count(), 0)
+ 
+ 
+ class Rsvp(models.Model):

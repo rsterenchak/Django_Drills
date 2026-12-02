@@ -1,0 +1,16 @@
+{
+  "id": "b656",
+  "level": 2,
+  "category": "serializer",
+  "title": "Events no longer say how many seats are left",
+  "expect_fail": [
+    "events/tests/test_event_create.py::test_create_returns_201_and_the_event",
+    "events/tests/test_event_detail.py::test_detail_returns_the_event",
+    "events/tests/test_event_detail.py::test_raising_capacity_seats_the_waitlist",
+    "events/tests/test_event_list.py::test_list_reports_how_full_each_event_is",
+    "events/tests/test_rsvp.py::test_cancel_frees_the_seat",
+    "events/tests/test_rsvp.py::test_rsvp_takes_a_free_seat",
+    "events/tests/test_rsvp.py::test_rsvp_to_a_full_event_joins_the_waitlist",
+    "events/tests/test_rsvp.py::test_the_last_seat_is_a_seat_not_a_waitlist_place"
+  ]
+}

@@ -1,0 +1,13 @@
+diff --git a/events/middleware.py b/events/middleware.py
+index 718df39..d4c4f09 100644
+--- a/events/middleware.py
++++ b/events/middleware.py
+@@ -15,7 +15,7 @@ class ActorMiddleware:
+         self.get_response = get_response
+ 
+     def __call__(self, request):
+-        request.actor = self.resolve(request.headers.get(ACTOR_HEADER))
++        request.actor = self.resolve(request.META.get(ACTOR_HEADER))
+         return self.get_response(request)
+ 
+     @staticmethod

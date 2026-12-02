@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+"""The drill's clock and referee.
+
+    ./drill test [pytest args]   run the tests (the clock starts on the first run)
+    ./drill status               time used and time left
+    ./drill done                 check your fix; on success, show the debrief
+    ./drill hint                 name the area of the code the bug is in
+    ./drill reveal               give up: show the debrief and the reference fix
+"""
+
+import base64
+import hashlib
+import json
+import subprocess
+import sys
+import time
+import zlib
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+STATE = HERE / ".drill"
+META = json.loads((STATE / "meta.json").read_text())
+STARTED = STATE / "started_at"
+HINTED = STATE / "hint_used"
+RESULT = STATE / "result.json"
+
+
+def key():
+    packed = (STATE / "key").read_text().strip()
+    return json.loads(zlib.decompress(base64.b64decode(packed)))
+
+
+def start_clock():
+    if not STARTED.exists():
+        STARTED.write_text(str(int(time.time())))
+        print(f"Clock started: {META['minutes']} minutes.\n")
+
+
+def elapsed():
+    if not STARTED.exists():
+        return 0
+    return int(time.time()) - int(STARTED.read_text())
+
+
+def clock(seconds):
+    return f"{seconds // 60}:{seconds % 60:02d}"
+
+
+def print_time():
+    used = elapsed()
+    limit = META["minutes"] * 60
+    if used <= limit:
+        print(f"Time used {clock(used)}, left {clock(limit - used)}.")
+    else:
+        print(f"Time used {clock(used)}: {clock(used - limit)} over the {META['minutes']}-minute limit.")
+
+
+def run_pytest(extra):
+    return subprocess.run([sys.executable, "-m", "pytest", *extra], cwd=HERE).returncode
+
+
+def edited_locked_files():
+    edited = []
+    for name, digest in META["locked"].items():
+        path = HERE / name
+        if not path.exists() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+            edited.append(name)
+    return edited
+
+
+def changed_files():
+    result = subprocess.run(
+        ["git", "status", "--porcelain"], cwd=HERE, capture_output=True, text=True
+    )
+    return [line[3:] for line in result.stdout.splitlines() if not line[3:].startswith(".drill/")]
+
+
+def cmd_test(extra):
+    start_clock()
+    code = run_pytest(extra)
+    print()
+    print_time()
+    return code
+
+
+def cmd_status(_):
+    if not STARTED.exists():
+        print("The clock has not started. It starts on your first ./drill test.")
+        return 0
+    print(f"Level {META['level']}: {META['title']}")
+    print_time()
+    return 0
+
+
+def cmd_hint(_):
+    HINTED.write_text("1")
+    print(f"The bug is in this area of the code: {key()['category']}")
+    print("(Recorded: this drill counts as solved with a hint.)")
+    return 0
+
+
+def cmd_done(_):
+    start_clock()
+    edited = edited_locked_files()
+    if edited:
+        print("These files are locked and have been changed:")
+        for name in edited:
+            print(f"  {name}")
+        print("Put them back (git checkout -- <file>) and fix the application code instead.")
+        return 1
+
+    if run_pytest(["-q"]) != 0:
+        print("\nNot yet: tests are still failing.")
+        print_time()
+        return 1
+
+    used = elapsed()
+    within = used <= META["minutes"] * 60
+    files = changed_files()
+    RESULT.write_text(
+        json.dumps(
+            {
+                "id": META["id"],
+                "level": META["level"],
+                "seconds": used,
+                "within_limit": within,
+                "hint_used": HINTED.exists(),
+                "files_changed": files,
+            },
+            indent=2,
+        )
+        + "\n"
+    )
+
+    print("\n" + "=" * 64)
+    print(f"Solved in {clock(used)}" + ("" if within else f" (over the {META['minutes']}-minute limit)")
+          + (", with a hint." if HINTED.exists() else "."))
+    print("You changed: " + (", ".join(files) if files else "nothing?"))
+    print("=" * 64 + "\n")
+    print(key()["debrief"])
+    print("\nCompare your change with the reference fix: ./drill reveal")
+    return 0
+
+
+def cmd_reveal(_):
+    answer = key()
+    print(answer["debrief"])
+    print("\n" + "=" * 64)
+    print("The bug, as a diff. Lines starting with '-' are the working code;")
+    print("lines starting with '+' are what broke it.")
+    print("=" * 64 + "\n")
+    print(answer["bug_patch"])
+    return 0
+
+
+COMMANDS = {
+    "test": cmd_test,
+    "status": cmd_status,
+    "done": cmd_done,
+    "hint": cmd_hint,
+    "reveal": cmd_reveal,
+}
+
+
+def main():
+    if len(sys.argv) < 2 or sys.argv[1] not in COMMANDS:
+        print(__doc__)
+        return 2
+    return COMMANDS[sys.argv[1]](sys.argv[2:])
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,35 @@
+diff --git a/events/serializers.py b/events/serializers.py
+index bc0a720..dcd7658 100644
+--- a/events/serializers.py
++++ b/events/serializers.py
+@@ -6,7 +6,7 @@ from .models import Comment, Event, Rsvp, User
+ class UserSerializer(serializers.ModelSerializer):
+     class Meta:
+         model = User
+-        fields = ["id", "name", "email", "bio"]
++        fields = ["id", "name", "email"]
+ 
+ 
+ class EventSerializer(serializers.ModelSerializer):
+diff --git a/events/views.py b/events/views.py
+index 5707516..fe6d55f 100644
+--- a/events/views.py
++++ b/events/views.py
+@@ -52,7 +52,7 @@ def login(request):
+     return Response({"message": "Login successful", "user": UserSerializer(user).data})
+ 
+ 
+-@api_view(["GET", "POST"])
++@api_view(["GET"])
+ def event_collection(request):
+     if request.method == "POST":
+         return create_event(request)
+@@ -91,7 +91,7 @@ def create_event(request):
+     serializer = EventSerializer(data=request.data)
+     if not serializer.is_valid():
+         return Response({"errors": serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
+-    event = serializer.save(organiser=request.actor)
++    event = serializer.save()
+     return Response(
+         {"message": "Event created successfully", "event": EventSerializer(event).data},
+         status=status.HTTP_201_CREATED,

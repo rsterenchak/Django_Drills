@@ -1,0 +1,13 @@
+diff --git a/events/views.py b/events/views.py
+index 5707516..a5ecf46 100644
+--- a/events/views.py
++++ b/events/views.py
+@@ -94,7 +94,7 @@ def create_event(request):
+     event = serializer.save(organiser=request.actor)
+     return Response(
+         {"message": "Event created successfully", "event": EventSerializer(event).data},
+-        status=status.HTTP_201_CREATED,
++        status=status.HTTP_200_OK,
+     )
+ 
+ 

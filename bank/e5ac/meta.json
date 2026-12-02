@@ -1,0 +1,14 @@
+{
+  "id": "e5ac",
+  "level": 1,
+  "category": "view",
+  "title": "The attendee list crashes",
+  "expect_fail": [
+    "events/tests/test_event_detail.py::test_raising_capacity_seats_the_waitlist",
+    "events/tests/test_rsvp.py::test_attendees_are_listed_in_the_order_they_responded",
+    "events/tests/test_rsvp.py::test_cancel_frees_the_seat",
+    "events/tests/test_rsvp.py::test_cancel_gives_the_seat_to_whoever_waited_longest",
+    "events/tests/test_rsvp.py::test_cancelling_a_waitlist_place_moves_nobody",
+    "events/tests/test_rsvp.py::test_rsvp_twice_is_409"
+  ]
+}

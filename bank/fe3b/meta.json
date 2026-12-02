@@ -1,0 +1,24 @@
+{
+  "id": "fe3b",
+  "level": 4,
+  "category": "routing",
+  "title": "Responding to an event does not work",
+  "expect_fail": [
+    "events/tests/test_rsvp.py::test_cancel_frees_the_seat",
+    "events/tests/test_rsvp.py::test_cancel_gives_the_seat_to_whoever_waited_longest",
+    "events/tests/test_rsvp.py::test_cancel_without_an_rsvp_is_404",
+    "events/tests/test_rsvp.py::test_cancelling_a_waitlist_place_moves_nobody",
+    "events/tests/test_rsvp.py::test_rsvp_requires_a_caller",
+    "events/tests/test_rsvp.py::test_rsvp_takes_a_free_seat",
+    "events/tests/test_rsvp.py::test_rsvp_to_a_full_event_joins_the_waitlist",
+    "events/tests/test_rsvp.py::test_rsvp_to_a_missing_event_is_404",
+    "events/tests/test_rsvp.py::test_rsvp_to_someone_elses_unpublished_event_is_404",
+    "events/tests/test_rsvp.py::test_rsvp_twice_is_409",
+    "events/tests/test_rsvp.py::test_the_last_seat_is_a_seat_not_a_waitlist_place"
+  ],
+  "areas": [
+    "routing",
+    "view",
+    "service"
+  ]
+}

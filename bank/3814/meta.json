@@ -1,0 +1,11 @@
+{
+  "id": "3814",
+  "level": 2,
+  "category": "model",
+  "title": "Sports events cannot be created",
+  "expect_fail": [
+    "events/tests/test_categories.py::test_categories_count_published_events",
+    "events/tests/test_categories.py::test_categories_with_no_events_are_listed_with_zero",
+    "events/tests/test_event_create.py::test_create_accepts_every_listed_category[Sports]"
+  ]
+}

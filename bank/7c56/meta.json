@@ -1,0 +1,10 @@
+{
+  "id": "7c56",
+  "level": 3,
+  "category": "model",
+  "title": "A freed seat is never given to the waitlist",
+  "expect_fail": [
+    "events/tests/test_event_detail.py::test_raising_capacity_seats_the_waitlist",
+    "events/tests/test_rsvp.py::test_cancel_gives_the_seat_to_whoever_waited_longest"
+  ]
+}

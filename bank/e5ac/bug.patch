@@ -1,0 +1,13 @@
+diff --git a/events/views.py b/events/views.py
+index 5707516..ad7d9f4 100644
+--- a/events/views.py
++++ b/events/views.py
+@@ -179,7 +179,7 @@ def event_attendees(request, pk):
+     event = visible_event(pk, request.actor)
+     if event is None:
+         return not_found()
+-    rsvps = event.rsvps.select_related("user")
++    rsvps = event.rsvp_set.select_related("user")
+     going = [r.user for r in rsvps if r.status == Rsvp.GOING]
+     waitlist = [r.user for r in rsvps if r.status == Rsvp.WAITLIST]
+     return Response(

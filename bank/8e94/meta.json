@@ -1,0 +1,17 @@
+{
+  "id": "8e94",
+  "level": 1,
+  "category": "view",
+  "title": "Creating an event reports the wrong status",
+  "expect_fail": [
+    "events/tests/test_event_create.py::test_create_accepts_every_listed_category[Art]",
+    "events/tests/test_event_create.py::test_create_accepts_every_listed_category[Food]",
+    "events/tests/test_event_create.py::test_create_accepts_every_listed_category[Music]",
+    "events/tests/test_event_create.py::test_create_accepts_every_listed_category[Sports]",
+    "events/tests/test_event_create.py::test_create_accepts_every_listed_category[Tech]",
+    "events/tests/test_event_create.py::test_create_generates_a_summary_from_a_long_description",
+    "events/tests/test_event_create.py::test_create_keeps_a_summary_the_organiser_wrote",
+    "events/tests/test_event_create.py::test_create_returns_201_and_the_event",
+    "events/tests/test_event_create.py::test_create_with_only_required_fields_fills_defaults"
+  ]
+}

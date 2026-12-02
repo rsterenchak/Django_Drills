@@ -1,0 +1,99 @@
+name: Start drill
+
+# Run this from the Actions tab (or the GitHub mobile app) to be dealt a
+# drill. It builds a new branch holding the app with one bug from the bank
+# applied, and prints a link that opens the branch in a Codespace.
+
+on:
+  workflow_dispatch:
+    inputs:
+      level:
+        description: "Difficulty (1 easiest, 4 hardest)"
+        type: choice
+        default: "any"
+        options:
+          - "any"
+          - "1"
+          - "2"
+          - "3"
+          - "4"
+      category:
+        description: "Area of the code to drill"
+        type: choice
+        default: "any"
+        options:
+          - any
+          - routing
+          - middleware
+          - serializer
+          - model
+          - view
+          - service
+          - settings
+          - seed
+
+permissions:
+  contents: write
+
+concurrency: start-drill
+
+jobs:
+  deal:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pick a bug and build the drill
+        id: pick
+        env:
+          LEVEL: ${{ inputs.level }}
+          CATEGORY: ${{ inputs.category }}
+        run: |
+          python3 tools/make_drill.py \
+            --level "$LEVEL" --category "$CATEGORY" \
+            --out "$RUNNER_TEMP/drill" --record --github-output
+
+      - name: Push the drill branch
+        env:
+          BRANCH: ${{ steps.pick.outputs.branch }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          # The branch starts from nothing, so its history holds one commit
+          # and no diff that would show where the bug went in.
+          cd "$RUNNER_TEMP/drill"
+          git init --quiet --initial-branch "$BRANCH"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --all
+          git commit --quiet --message "Drill"
+          git push --force \
+            "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BRANCH"
+
+      - name: Record that it was dealt
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bank/dealt.json
+          git commit --quiet --message "Record dealt drill [skip ci]"
+          git push
+
+      - name: Show where to go
+        env:
+          BRANCH: ${{ steps.pick.outputs.branch }}
+          TITLE: ${{ steps.pick.outputs.title }}
+          LEVEL: ${{ steps.pick.outputs.level }}
+          NOTE: ${{ steps.pick.outputs.note }}
+        run: |
+          {
+            echo "## Level $LEVEL: $TITLE"
+            echo
+            echo "**[Open the drill in a Codespace](https://codespaces.new/${GITHUB_REPOSITORY}/tree/${BRANCH})**"
+            echo
+            echo "Branch: [\`$BRANCH\`](https://github.com/${GITHUB_REPOSITORY}/tree/${BRANCH})"
+            echo
+            echo "When the Codespace opens, read the README and run \`./drill test\`. That starts the clock."
+            if [ -n "$NOTE" ]; then
+              echo
+              echo "> $NOTE"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

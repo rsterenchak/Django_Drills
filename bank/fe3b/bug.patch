@@ -1,0 +1,39 @@
+diff --git a/events/services.py b/events/services.py
+index 7d218e0..c0275d2 100644
+--- a/events/services.py
++++ b/events/services.py
+@@ -48,7 +48,7 @@ def fill_seats(event):
+     free = event.seats_left
+     if free <= 0:
+         return 0
+-    waiting = event.rsvps.filter(status=Rsvp.WAITLIST).order_by("created_at", "id")
++    waiting = event.rsvps.filter(status=Rsvp.WAITLIST).order_by("-created_at", "-id")
+     moved = 0
+     for rsvp in waiting[:free]:
+         rsvp.status = Rsvp.GOING
+diff --git a/events/urls.py b/events/urls.py
+index a696438..00715d2 100644
+--- a/events/urls.py
++++ b/events/urls.py
+@@ -8,7 +8,7 @@ urlpatterns = [
+     path("events/", views.event_collection, name="event-collection"),
+     path("events/mine/", views.my_events, name="my-events"),
+     path("events/<int:pk>/", views.event_item, name="event-item"),
+-    path("events/<int:pk>/rsvp/", views.event_rsvp, name="event-rsvp"),
++    path("events/<int:pk>/rsvp/", views.event_attendees, name="event-rsvp"),
+     path("events/<int:pk>/attendees/", views.event_attendees, name="event-attendees"),
+     path("events/<int:pk>/comments/", views.event_comments, name="event-comments"),
+ ]
+diff --git a/events/views.py b/events/views.py
+index 5707516..076b9ae 100644
+--- a/events/views.py
++++ b/events/views.py
+@@ -153,7 +153,7 @@ def event_rsvp(request, pk):
+             rsvp = services.place_rsvp(event, request.actor)
+         except services.AlreadyResponded:
+             return error(
+-                "You have already responded to this event", status.HTTP_409_CONFLICT
++                "You have already responded to this event", status.HTTP_400_BAD_REQUEST
+             )
+         message = (
+             "You're going" if rsvp.status == Rsvp.GOING else "You're on the waitlist"

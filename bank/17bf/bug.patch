@@ -1,0 +1,13 @@
+diff --git a/events/management/commands/seed_data.py b/events/management/commands/seed_data.py
+index f84814a..ac8297e 100644
+--- a/events/management/commands/seed_data.py
++++ b/events/management/commands/seed_data.py
+@@ -68,7 +68,7 @@ class Command(BaseCommand):
+ 
+         # The workshop has two seats, so the third person lands on the waitlist.
+         workshop = events["Dumpling Workshop"]
+-        for email in ["ava@example.com", "cara@example.com", "dev@example.com"]:
++        for email in ["ava@example.com", "dev@example.com", "cara@example.com"]:
+             services.place_rsvp(workshop, users[email])
+ 
+         services.place_rsvp(events["Intro to Python Night"], users["ben@example.com"])
