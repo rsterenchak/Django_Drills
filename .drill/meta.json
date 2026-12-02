@@ -1,0 +1,18 @@
+{
+  "id": "e5ac",
+  "level": 1,
+  "title": "The attendee list crashes",
+  "minutes": 60,
+  "locked": {
+    "events/tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "events/tests/test_auth.py": "3d4550ced506bc23fe159daae8e09f09d755ceb19f4e274e1961c6b911bfaa69",
+    "events/tests/test_categories.py": "c6d8cb2ca3effaf3b367b2726df5e704fd59ed7f57c2d30113741df9a8778f16",
+    "events/tests/test_comments.py": "6f9ac28e52791da534bac0dc6c6c51282d8bdd1970c8fd734fa661d4bf5b4894",
+    "events/tests/test_event_create.py": "46ea7038ab43942c986616a1c76d138510c110c57ac83890ffddd558c20e2208",
+    "events/tests/test_event_detail.py": "45920c6f494a0ac3d3a3258008113c33585c1ab617724e861f952b50c2ee7a43",
+    "events/tests/test_event_list.py": "cd183931756ac83d5454e52020b15c40228f744e8fe2c6eab811ae485b34da60",
+    "events/tests/test_rsvp.py": "bda005eda0232f0a1a19b2db912ff6b332f5f66b331bae156a34e73af5a20754",
+    "conftest.py": "841482191ec5d2dedb6a9f7770789e58df7923a6c313ecee3eb44012ab81e482",
+    "pytest.ini": "06dab916be41802e1e13142776d96dceff181004c34d31d563655bfbe5ce5d10"
+  }
+}
