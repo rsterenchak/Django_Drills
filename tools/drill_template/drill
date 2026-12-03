@@ -18,8 +18,6 @@ import os
 import subprocess
 import sys
 import time
-import urllib.error
-import urllib.request
 import zlib
 from pathlib import Path
 
@@ -122,53 +120,65 @@ def record(outcome):
     return result
 
 
+def git(*args, env=None, stdin=None):
+    return subprocess.run(
+        ["git", *args], cwd=HERE, capture_output=True, text=True, env=env, input=stdin
+    )
+
+
 def send(result):
     """Add the result to the log on the main branch. Returns a line to print.
 
-    The result goes up as a new file under results/, so nothing has to be
-    read or merged first. A workflow on main turns those files into the table
-    in the README.
+    The result becomes one new file under results/ in a commit made directly
+    on top of main, without checking main out, so the drill's own files are
+    never touched. A workflow on main turns those files into the table in the
+    README.
     """
     if SENT.exists():
         return "Result already in the log."
-    token = os.environ.get("GITHUB_TOKEN")
     repo = repository()
-    if not token or not repo:
-        return "Result kept in .drill/result.json. It is only sent to the log from a Codespace."
+    if not repo:
+        return "Result kept in .drill/result.json. This copy of the drill has no GitHub repository to send it to."
 
     name = result["finished_at"].replace(":", "-") + "-" + result["id"] + ".json"
-    body = json.dumps(
-        {
-            "message": f"Result: level {result['level']} drill {result['id']}",
-            "branch": "main",
-            "content": base64.b64encode((json.dumps(result, indent=2) + "\n").encode()).decode(),
-        }
-    ).encode()
-    request = urllib.request.Request(
-        f"https://api.github.com/repos/{repo}/contents/results/{name}",
-        data=body,
-        method="PUT",
-        headers={
-            "Authorization": f"Bearer {token}",
-            "Accept": "application/vnd.github+json",
-            "User-Agent": "drill",
-        },
+    content = json.dumps(result, indent=2) + "\n"
+    message = f"Result: level {result['level']} drill {result['id']}"
+
+    # Never stop to ask for a password: fail and say so instead.
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+    if not git("config", "user.email").stdout.strip():
+        for role in ("AUTHOR", "COMMITTER"):
+            env[f"GIT_{role}_NAME"] = "drill"
+            env[f"GIT_{role}_EMAIL"] = "drill@users.noreply.github.com"
+    # A private index, so the files staged in the drill are left alone.
+    index = STATE / "log_index"
+    index_env = {**env, "GIT_INDEX_FILE": str(index)}
+
+    problem = "unknown error"
+    # main can move between the fetch and the push (another result, a newly
+    # dealt drill), so a rejected push is retried on top of the new main.
+    for attempt in range(3):
+        fetch = git("fetch", "--quiet", "origin", "main", env=env)
+        if fetch.returncode:
+            problem = fetch.stderr.strip()
+            break
+        base = git("rev-parse", "FETCH_HEAD").stdout.strip()
+        blob = git("hash-object", "-w", "--stdin", stdin=content).stdout.strip()
+        git("read-tree", base, env=index_env)
+        git("update-index", "--add", "--cacheinfo", f"100644,{blob},results/{name}", env=index_env)
+        tree = git("write-tree", env=index_env).stdout.strip()
+        index.unlink(missing_ok=True)
+        commit = git("commit-tree", tree, "-p", base, "-m", message, env=env).stdout.strip()
+        push = git("push", "--quiet", "origin", f"{commit}:refs/heads/main", env=env)
+        if push.returncode == 0:
+            SENT.write_text("1")
+            return f"Result sent. It appears in the README of {repo} in about a minute."
+        problem = push.stderr.strip()
+
+    return (
+        f"Could not send the result to the log: {problem[:300]}\n"
+        "It is kept in .drill/result.json; run ./drill done again to retry."
     )
-    try:
-        urllib.request.urlopen(request, timeout=20)
-    except urllib.error.HTTPError as problem:
-        detail = problem.read().decode(errors="replace")[:200]
-        return (
-            f"Could not send the result to the log (HTTP {problem.code}: {detail}).\n"
-            "It is kept in .drill/result.json; run ./drill done again to retry."
-        )
-    except OSError as problem:
-        return (
-            f"Could not send the result to the log ({problem}).\n"
-            "It is kept in .drill/result.json; run ./drill done again to retry."
-        )
-    SENT.write_text("1")
-    return f"Result sent. It appears in the README of {repo} in about a minute."
 
 
 def cmd_test(extra):
