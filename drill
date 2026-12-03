@@ -6,17 +6,32 @@
     ./drill done                 check your fix; on success, show the debrief
     ./drill hint                 name the area of the code the bug is in
     ./drill reveal               give up: show the debrief and the reference fix
+    ./drill next [level] [area]  swap this Codespace over to a new drill
 
 Finishing a drill, by solving it or by revealing the answer, sends one result
 to the log in the repository's README.
+
+./drill next deals a new drill and switches this Codespace to it, so there is
+no new Codespace to create. With no level it stays at the current one:
+
+    ./drill next                 another drill at this level
+    ./drill next 3               a level 3 drill
+    ./drill next any view        any level, in the "view" area
+
+If the current drill is not finished it is dropped: it goes back into the
+bank as if it had never been dealt, and nothing is logged. Either way the
+current drill's branch and your edits to it are removed. Add -y to skip the
+question that asks first.
 """
 
 import base64
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import zlib
 from pathlib import Path
@@ -120,10 +135,21 @@ def record(outcome):
     return result
 
 
-def git(*args, env=None, stdin=None):
+def git(*args, env=None, stdin=None, cwd=HERE):
     return subprocess.run(
-        ["git", *args], cwd=HERE, capture_output=True, text=True, env=env, input=stdin
+        ["git", *args], cwd=cwd, capture_output=True, text=True, env=env, input=stdin
     )
+
+
+def git_env():
+    """The environment for git commands that talk to GitHub or make commits."""
+    # Never stop to ask for a password: fail and say so instead.
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+    if not git("config", "user.email").stdout.strip():
+        for role in ("AUTHOR", "COMMITTER"):
+            env[f"GIT_{role}_NAME"] = "drill"
+            env[f"GIT_{role}_EMAIL"] = "drill@users.noreply.github.com"
+    return env
 
 
 def send(result):
@@ -144,12 +170,7 @@ def send(result):
     content = json.dumps(result, indent=2) + "\n"
     message = f"Result: level {result['level']} drill {result['id']}"
 
-    # Never stop to ask for a password: fail and say so instead.
-    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
-    if not git("config", "user.email").stdout.strip():
-        for role in ("AUTHOR", "COMMITTER"):
-            env[f"GIT_{role}_NAME"] = "drill"
-            env[f"GIT_{role}_EMAIL"] = "drill@users.noreply.github.com"
+    env = git_env()
     # A private index, so the files staged in the drill are left alone.
     index = STATE / "log_index"
     index_env = {**env, "GIT_INDEX_FILE": str(index)}
@@ -253,7 +274,167 @@ def cmd_reveal(_):
     return 0
 
 
+def parse_next(args):
+    """Read `next`'s arguments. Returns (level, area, skip_question) or an error string."""
+    skip_question = "-y" in args or "--yes" in args
+    words = [a for a in args if a not in ("-y", "--yes")]
+    level = str(META["level"])
+    area = "any"
+    if words:
+        level = words.pop(0)
+        if level not in ("1", "2", "3", "4", "any"):
+            return f"'{level}' is not a level. Use 1, 2, 3, 4 or any."
+    if words:
+        area = words.pop(0)
+    if words:
+        return "Too many arguments. Usage: ./drill next [level] [area]"
+    return level, area, skip_question
+
+
+def deal(work, level, area, drop_unfinished, env):
+    """Deal a new drill using the tools on main. Returns (details, error).
+
+    main is checked out into a throwaway folder and its own make_drill.py
+    does the picking, so the rules for what gets dealt live in one place.
+    The new drill is pushed as a branch and the deal is recorded on main,
+    the same two things the Start drill workflow does.
+    """
+    fetch = git("fetch", "--quiet", "origin", "main", env=env)
+    if fetch.returncode:
+        return None, fetch.stderr.strip()
+    main = work / "main"
+    added = git("worktree", "add", "--detach", str(main), "FETCH_HEAD", env=env)
+    if added.returncode:
+        return None, added.stderr.strip()
+
+    output = work / "output.txt"
+    output.write_text("")
+    command = [
+        sys.executable, str(main / "tools" / "make_drill.py"),
+        "--level", level, "--category", area,
+        "--out", str(work / "next"), "--record", "--github-output",
+    ]
+    if drop_unfinished:
+        command.append("--discard-open")
+    picked = subprocess.run(
+        command, capture_output=True, text=True, env={**env, "GITHUB_OUTPUT": str(output)}
+    )
+    if picked.returncode:
+        return None, (picked.stderr.strip() or picked.stdout.strip())
+    details = dict(
+        line.split("=", 1) for line in output.read_text().splitlines() if "=" in line
+    )
+
+    # The new branch starts from nothing, so its history is one commit and
+    # holds no diff that would show where the bug went in.
+    drill = work / "next"
+    origin = git("remote", "get-url", "origin").stdout.strip()
+    steps = [
+        ["init", "--quiet", "--initial-branch", details["branch"]],
+        ["add", "--all"],
+        ["commit", "--quiet", "--message", "Drill"],
+        ["push", "--quiet", "--force", origin, details["branch"]],
+    ]
+    for step in steps:
+        done = git(*step, cwd=drill, env=env)
+        if done.returncode:
+            return None, done.stderr.strip()
+
+    git("add", "bank/dealt.json", cwd=main, env=env)
+    git("commit", "--quiet", "--message", "Record dealt drill [skip ci]", cwd=main, env=env)
+    problem = "unknown error"
+    # main may have moved since the fetch; replay the record on top and retry.
+    for attempt in range(3):
+        push = git("push", "--quiet", "origin", "HEAD:refs/heads/main", cwd=main, env=env)
+        if push.returncode == 0:
+            return details, None
+        problem = push.stderr.strip()
+        git("fetch", "--quiet", "origin", "main", cwd=main, env=env)
+        git("rebase", "--quiet", "FETCH_HEAD", cwd=main, env=env)
+    return None, problem
+
+
+def cmd_next(args):
+    parsed = parse_next(args)
+    if isinstance(parsed, str):
+        print(parsed)
+        return 2
+    level, area, skip_question = parsed
+    if not repository():
+        print("This copy of the drill has no GitHub repository, so there is no bank to deal from.")
+        return 1
+
+    finished = RESULT.exists()
+    if not finished and not skip_question:
+        print(f"This drill is not finished: {META['title']}")
+        print("Moving on drops it. It goes back into the bank, nothing is logged,")
+        print("and your edits here are discarded.")
+        try:
+            answer = input("Drop it and deal a new one? [y/N] ")
+        except EOFError:
+            answer = ""
+        if answer.strip().lower() not in ("y", "yes"):
+            print("Nothing changed.")
+            return 1
+
+    env = git_env()
+    old_branch = git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+    work = Path(tempfile.mkdtemp(prefix="drill-next-"))
+    print("Dealing a new drill...")
+    try:
+        details, problem = deal(work, level, area, not finished, env)
+    finally:
+        # The checkout of main holds the whole bank in plain text. Remove it
+        # whether or not the deal worked.
+        git("worktree", "remove", "--force", str(work / "main"), env=env)
+        shutil.rmtree(work, ignore_errors=True)
+        git("worktree", "prune", env=env)
+    if problem:
+        print(f"Could not deal a new drill: {problem[:400]}")
+        print("Nothing changed here; this drill is still open.")
+        return 1
+
+    new_branch = details["branch"]
+    fetched = git(
+        "fetch", "--quiet", "origin",
+        f"+refs/heads/{new_branch}:refs/remotes/origin/{new_branch}", env=env,
+    )
+    if fetched.returncode:
+        print(f"The new drill is on GitHub as {new_branch}, but fetching it failed:")
+        print(fetched.stderr.strip()[:400])
+        return 1
+
+    # Everything from the old drill goes: edits, the database, the clock.
+    git("reset", "--hard", "--quiet")
+    git("clean", "-fdxq")
+    switched = git("checkout", "--quiet", "-B", new_branch, f"origin/{new_branch}")
+    if switched.returncode:
+        print(f"Could not switch to {new_branch}: {switched.stderr.strip()[:400]}")
+        return 1
+
+    # The old drill is finished or dropped, so its branch has no more use.
+    # make_drill may have listed it already; a branch that is gone is fine.
+    stale = set(details.get("stale_branches", "").split()) | {old_branch}
+    for branch in sorted(stale - {new_branch, "HEAD"}):
+        git("push", "--quiet", "origin", "--delete", branch, env=env)
+        git("branch", "--quiet", "-D", branch)
+
+    subprocess.run(["bash", ".devcontainer/setup.sh"], cwd=HERE)
+
+    print("\n" + "=" * 64)
+    print(f"Level {details['level']}: {details['title']}")
+    if details.get("note"):
+        print(details["note"])
+    print("This Codespace is now on " + new_branch + ".")
+    print("=" * 64)
+    # Bring the new issue up in the editor when this is running in VS Code.
+    if shutil.which("code"):
+        subprocess.run(["code", "README.md"], cwd=HERE, capture_output=True)
+    return 0
+
+
 COMMANDS = {
+    "next": cmd_next,
     "test": cmd_test,
     "status": cmd_status,
     "done": cmd_done,
