@@ -1,0 +1,13 @@
+diff --git a/events/models.py b/events/models.py
+index d2786fc..b163519 100644
+--- a/events/models.py
++++ b/events/models.py
+@@ -60,7 +60,7 @@ class Event(models.Model):
+ 
+     @property
+     def going_count(self):
+-        return self.rsvps.filter(status=Rsvp.GOING).count()
++        return Rsvp.objects.filter(status=Rsvp.GOING).count()
+ 
+     @property
+     def seats_left(self):

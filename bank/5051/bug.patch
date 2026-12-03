@@ -1,0 +1,13 @@
+diff --git a/events/views.py b/events/views.py
+index 5707516..92b3b46 100644
+--- a/events/views.py
++++ b/events/views.py
+@@ -119,7 +119,7 @@ def event_item(request, pk):
+ 
+     if request.actor is None:
+         return auth_required()
+-    if event.organiser != request.actor:
++    if event.organiser_id != request.actor:
+         return error(
+             "Only the organiser can change this event", status.HTTP_403_FORBIDDEN
+         )

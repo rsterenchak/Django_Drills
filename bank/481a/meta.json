@@ -1,0 +1,19 @@
+{
+  "id": "481a",
+  "level": 1,
+  "category": "query",
+  "title": "The events page shows a server error",
+  "expect_fail": [
+    "events/tests/test_event_create.py::test_created_event_appears_in_the_public_list",
+    "events/tests/test_event_detail.py::test_unpublishing_removes_the_event_from_the_public_list",
+    "events/tests/test_event_list.py::test_list_category_filter_ignores_case",
+    "events/tests/test_event_list.py::test_list_combines_filters",
+    "events/tests/test_event_list.py::test_list_filters_by_category",
+    "events/tests/test_event_list.py::test_list_filters_by_tag",
+    "events/tests/test_event_list.py::test_list_hides_unpublished_events",
+    "events/tests/test_event_list.py::test_list_reports_how_full_each_event_is",
+    "events/tests/test_event_list.py::test_list_returns_published_events_soonest_first",
+    "events/tests/test_event_list.py::test_list_searches_titles_and_descriptions",
+    "events/tests/test_event_list.py::test_list_with_no_match_is_empty"
+  ]
+}

@@ -1,0 +1,13 @@
+diff --git a/events/serializers.py b/events/serializers.py
+index bc0a720..6a39862 100644
+--- a/events/serializers.py
++++ b/events/serializers.py
+@@ -24,7 +24,7 @@ class EventSerializer(serializers.ModelSerializer):
+     durationMinutes = serializers.IntegerField(
+         source="duration_minutes", required=False, min_value=1
+     )
+-    capacity = serializers.IntegerField(min_value=1)
++    capacity = serializers.IntegerField(min_value=0)
+     published = serializers.BooleanField(required=False)
+     goingCount = serializers.IntegerField(source="going_count", read_only=True)
+     seatsLeft = serializers.IntegerField(source="seats_left", read_only=True)

@@ -1,0 +1,13 @@
+{
+  "id": "5051",
+  "level": 2,
+  "category": "permission",
+  "title": "Organisers are told they cannot edit their own events",
+  "expect_fail": [
+    "events/tests/test_event_detail.py::test_delete_removes_the_event",
+    "events/tests/test_event_detail.py::test_raising_capacity_seats_the_waitlist",
+    "events/tests/test_event_detail.py::test_unpublishing_removes_the_event_from_the_public_list",
+    "events/tests/test_event_detail.py::test_update_changes_only_the_fields_sent",
+    "events/tests/test_event_detail.py::test_update_rejects_bad_values"
+  ]
+}

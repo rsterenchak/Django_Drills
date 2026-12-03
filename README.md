@@ -64,7 +64,7 @@ Most fixes are one line.
 |---|---|
 | 1 | The failure names the file and the line, or the one value that is wrong. |
 | 2 | The failure shows up in one place and the cause is one step away: a model behind a serializer, middleware in front of a view. |
-| 3 | Nothing crashes. The data is wrong, and the code on the obvious path reads correctly. |
+| 3 | The code on the obvious path reads correctly, and the cause is somewhere you would not open first. Often nothing crashes and the data is simply wrong. |
 | 4 | Several bugs. The first hides the others, so fixing it uncovers the next. |
 
 ## What the drills cover
@@ -75,16 +75,19 @@ sorted by the area of the app the bug sits in:
 <!-- coverage:start -->
 | Area | Where it is | What goes wrong there | Drills | Finished |
 |---|---|---|---|---|
-| routing | `events/urls.py` | A URL reaches the wrong view or no view at all | 1 | 0 |
+| routing | `events/urls.py` | A URL reaches the wrong view or no view at all | 2 | 0 |
 | middleware | `events/middleware.py` | Code that runs before every view gets something wrong, such as who the caller is | 1 | 0 |
-| view | `events/views.py` | Request handling: status codes, allowed methods, what is passed on, error handling | 4 | 0 |
-| serializer | `events/serializers.py` | The JSON shape: field names, missing fields, what is required, validation | 2 | 0 |
-| model | `events/models.py` | Data rules: choices, defaults, computed values, ordering | 2 | 0 |
+| view | `events/views.py` | Request handling: status codes, allowed methods, what is passed on, error handling | 5 | 0 |
+| permission | `events/views.py` | Who may see or change what | 2 | 0 |
+| query | `events/views.py, events/models.py` | What is fetched from the database: filters, lookups, counts | 3 | 0 |
+| serializer | `events/serializers.py` | The JSON shape: field names, missing fields, what is required, validation | 4 | 0 |
+| model | `events/models.py` | Data rules: choices, defaults, computed values, ordering | 3 | 0 |
 | service | `events/services.py` | Business rules: who gets a seat and who waits | 1 | 0 |
+| migration | `events/migrations/` | The database tables do not match the models | 1 | 0 |
+| settings | `gather/settings.py` | Configuration: something is switched off, missing or in the wrong order | 3 | 0 |
 | seed | `events/management/commands/seed_data.py` | The starting data is wrong, so correct code gives wrong answers | 1 | 0 |
-| settings | `gather/settings.py` | Configuration: something is switched off, missing or in the wrong order | none yet | 0 |
 
-9 drills in the bank (level 1: 2, level 2: 3, level 3: 2, level 4: 2).
+19 drills in the bank (level 1: 4, level 2: 6, level 3: 5, level 4: 4).
 A drill with several bugs is counted under each area it touches.
 <!-- coverage:end -->
 

@@ -1,0 +1,17 @@
+{
+  "id": "b9eb",
+  "level": 4,
+  "category": "routing",
+  "title": "Organisers cannot find their unpublished events",
+  "expect_fail": [
+    "events/tests/test_event_detail.py::test_unpublished_event_is_visible_to_its_organiser",
+    "events/tests/test_event_list.py::test_my_events_are_newest_first_and_include_unpublished",
+    "events/tests/test_event_list.py::test_my_events_is_empty_for_someone_with_none",
+    "events/tests/test_event_list.py::test_my_events_requires_a_caller"
+  ],
+  "areas": [
+    "routing",
+    "query",
+    "permission"
+  ]
+}

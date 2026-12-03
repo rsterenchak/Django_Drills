@@ -25,10 +25,13 @@ on:
           - any
           - routing
           - middleware
+          - view
+          - permission
+          - query
           - serializer
           - model
-          - view
           - service
+          - migration
           - settings
           - seed
       discard_open:

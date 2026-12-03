@@ -1,0 +1,12 @@
+{
+  "id": "6972",
+  "level": 3,
+  "category": "model",
+  "title": "Attendee lists are in the wrong order",
+  "expect_fail": [
+    "events/tests/test_event_detail.py::test_raising_capacity_seats_the_waitlist",
+    "events/tests/test_rsvp.py::test_attendees_are_listed_in_the_order_they_responded",
+    "events/tests/test_rsvp.py::test_cancel_gives_the_seat_to_whoever_waited_longest",
+    "events/tests/test_rsvp.py::test_cancelling_a_waitlist_place_moves_nobody"
+  ]
+}

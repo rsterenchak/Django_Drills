@@ -1,0 +1,13 @@
+diff --git a/events/views.py b/events/views.py
+index 5707516..9ee5cd3 100644
+--- a/events/views.py
++++ b/events/views.py
+@@ -60,7 +60,7 @@ def event_collection(request):
+ 
+ 
+ def list_events(request):
+-    events = Event.objects.filter(published=True).select_related("organiser")
++    events = Event.objects.filter(publish=True).select_related("organiser")
+ 
+     category = request.query_params.get("category")
+     if category:

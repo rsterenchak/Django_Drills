@@ -1,0 +1,10 @@
+{
+  "id": "0fda",
+  "level": 3,
+  "category": "settings",
+  "title": "Event start times come back shifted",
+  "expect_fail": [
+    "events/tests/test_event_create.py::test_create_returns_201_and_the_event",
+    "events/tests/test_event_detail.py::test_detail_returns_the_event"
+  ]
+}

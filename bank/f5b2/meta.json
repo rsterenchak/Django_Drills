@@ -1,0 +1,10 @@
+{
+  "id": "f5b2",
+  "level": 1,
+  "category": "serializer",
+  "title": "An event can be created with no seats",
+  "expect_fail": [
+    "events/tests/test_event_create.py::test_create_rejects_a_capacity_of_zero",
+    "events/tests/test_event_detail.py::test_update_rejects_bad_values"
+  ]
+}

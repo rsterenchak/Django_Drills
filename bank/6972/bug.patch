@@ -1,0 +1,13 @@
+diff --git a/events/models.py b/events/models.py
+index d2786fc..e6248f6 100644
+--- a/events/models.py
++++ b/events/models.py
+@@ -78,7 +78,7 @@ class Rsvp(models.Model):
+     created_at = models.DateTimeField(auto_now_add=True)
+ 
+     class Meta:
+-        ordering = ["created_at", "id"]
++        ordering = ["-created_at", "-id"]
+         constraints = [
+             models.UniqueConstraint(
+                 fields=["event", "user"], name="one_rsvp_per_user_per_event"

@@ -1,0 +1,12 @@
+diff --git a/gather/settings.py b/gather/settings.py
+index ad64b51..8b16468 100644
+--- a/gather/settings.py
++++ b/gather/settings.py
+@@ -24,7 +24,6 @@ MIDDLEWARE = [
+     "django.middleware.common.CommonMiddleware",
+     "django.contrib.auth.middleware.AuthenticationMiddleware",
+     "django.contrib.messages.middleware.MessageMiddleware",
+-    "events.middleware.ActorMiddleware",
+ ]
+ 
+ ROOT_URLCONF = "gather.urls"

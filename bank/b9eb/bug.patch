@@ -1,0 +1,35 @@
+diff --git a/events/urls.py b/events/urls.py
+index a696438..79b89fc 100644
+--- a/events/urls.py
++++ b/events/urls.py
+@@ -6,7 +6,7 @@ urlpatterns = [
+     path("auth/login/", views.login, name="login"),
+     path("categories/", views.categories, name="categories"),
+     path("events/", views.event_collection, name="event-collection"),
+-    path("events/mine/", views.my_events, name="my-events"),
++    path("events/mine", views.my_events, name="my-events"),
+     path("events/<int:pk>/", views.event_item, name="event-item"),
+     path("events/<int:pk>/rsvp/", views.event_rsvp, name="event-rsvp"),
+     path("events/<int:pk>/attendees/", views.event_attendees, name="event-attendees"),
+diff --git a/events/views.py b/events/views.py
+index 5707516..34a7ae0 100644
+--- a/events/views.py
++++ b/events/views.py
+@@ -35,7 +35,7 @@ def visible_event(pk, actor):
+         event = Event.objects.select_related("organiser").get(pk=pk)
+     except Event.DoesNotExist:
+         return None
+-    if not event.published and event.organiser != actor:
++    if not event.published:
+         return None
+     return event
+ 
+@@ -103,7 +103,7 @@ def my_events(request):
+     if request.actor is None:
+         return auth_required()
+     # Unpublished events are included: this is the organiser's own list.
+-    events = request.actor.events.select_related("organiser").order_by("-created_at", "-id")
++    events = request.actor.events.filter(published=True).select_related("organiser").order_by("-created_at", "-id")
+     data = EventSerializer(events, many=True).data
+     return Response({"events": data, "count": len(data)})
+ 
