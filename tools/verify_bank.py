@@ -6,12 +6,14 @@ A fair drill means:
   - the entry's patch applies cleanly and edits no locked file;
   - with the patch applied, exactly the tests the entry lists fail;
   - taking the patch back out makes every test pass again;
-  - the issue and the debrief are written, not left as templates.
+  - the issue and the debrief are written, not left as templates;
+  - its area is one the README and the Start drill workflow know about.
 
 Exits with status 1 if anything is off. Run it before pushing a change to
 app/ or bank/; the verify workflow runs it on every push as well.
 """
 
+import json
 import re
 import sys
 import tempfile
@@ -30,6 +32,7 @@ from common import (
 )
 
 WORKFLOW = ROOT / ".github" / "workflows" / "start-drill.yml"
+AREAS = ROOT / "bank" / "areas.json"
 
 
 def workflow_categories():
@@ -50,10 +53,9 @@ def check_entry(entry, categories):
         problems.append("meta.json id does not match the folder name")
     if entry.get("level") not in LEVELS:
         problems.append(f"level must be one of {LEVELS}")
-    if entry.get("category") not in categories:
-        problems.append(
-            f"category '{entry.get('category')}' is not offered by start-drill.yml; add it there"
-        )
+    for area in entry.get("areas", [entry.get("category")]):
+        if area not in categories:
+            problems.append(f"area '{area}' is not listed in bank/areas.json; add it there")
     for name in ("ISSUE.md", "DEBRIEF.md"):
         doc = folder / name
         if not doc.exists():
@@ -104,7 +106,15 @@ def main():
         sys.exit(1)
     print("app/: every test passes")
 
-    categories = workflow_categories()
+    # The areas file is the list of record; the workflow's choices must match
+    # it, or an area could be drilled from one place and not the other.
+    categories = set(json.loads(AREAS.read_text()))
+    offered = workflow_categories()
+    if offered != categories:
+        print("bank/areas.json and the category choices in start-drill.yml differ:")
+        print(f"  only in areas.json: {sorted(categories - offered)}")
+        print(f"  only in the workflow: {sorted(offered - categories)}")
+        sys.exit(1)
     entries = load_bank()
     bad = 0
     for entry in entries:

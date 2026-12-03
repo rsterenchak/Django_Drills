@@ -63,9 +63,10 @@ def pick(entries, dealt, level, category, bug_id, avoid=()):
     if level != "any":
         pool = [e for e in pool if e["level"] == int(level)]
     if category != "any":
-        pool = [e for e in pool if e["category"] == category]
+        # A drill with several bugs matches any of the areas it touches.
+        pool = [e for e in pool if category in e.get("areas", [e["category"]])]
     if not pool:
-        have = sorted({(e["level"], e["category"]) for e in entries})
+        have = sorted({(e["level"], a) for e in entries for a in e.get("areas", [e["category"]])})
         listing = ", ".join(f"L{l} {c}" for l, c in have)
         sys.exit(f"No bank entry for level={level}, category={category}. The bank has: {listing}")
 

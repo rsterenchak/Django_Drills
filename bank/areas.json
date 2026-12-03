@@ -1,0 +1,34 @@
+{
+  "routing": {
+    "where": "events/urls.py",
+    "bugs": "A URL reaches the wrong view or no view at all"
+  },
+  "middleware": {
+    "where": "events/middleware.py",
+    "bugs": "Code that runs before every view gets something wrong, such as who the caller is"
+  },
+  "view": {
+    "where": "events/views.py",
+    "bugs": "Request handling: status codes, allowed methods, what is passed on, error handling"
+  },
+  "serializer": {
+    "where": "events/serializers.py",
+    "bugs": "The JSON shape: field names, missing fields, what is required, validation"
+  },
+  "model": {
+    "where": "events/models.py",
+    "bugs": "Data rules: choices, defaults, computed values, ordering"
+  },
+  "service": {
+    "where": "events/services.py",
+    "bugs": "Business rules: who gets a seat and who waits"
+  },
+  "seed": {
+    "where": "events/management/commands/seed_data.py",
+    "bugs": "The starting data is wrong, so correct code gives wrong answers"
+  },
+  "settings": {
+    "where": "gather/settings.py",
+    "bugs": "Configuration: something is switched off, missing or in the wrong order"
+  }
+}

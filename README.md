@@ -14,8 +14,8 @@ take a seat or join the waitlist. Its contract is in [`app/API.md`](app/API.md).
 No drills finished yet. The first result appears here about a minute after `./drill done`.
 <!-- results:end -->
 
-Finishing a drill in its Codespace adds a row here about a minute later. Time
-is measured from the first `./drill test` to the `./drill done` that passes.
+Finishing a drill in its Codespace adds it here about a minute later. Time is
+measured from the first `./drill test` to the `./drill done` that passes.
 "Test runs" counts how often the suite was run on the way.
 
 ## Start a drill
@@ -67,6 +67,30 @@ Most fixes are one line.
 | 3 | Nothing crashes. The data is wrong, and the code on the obvious path reads correctly. |
 | 4 | Several bugs. The first hides the others, so fixing it uncovers the next. |
 
+## What the drills cover
+
+Every drill is a bug in existing code that the tests catch. The bank is
+sorted by the area of the app the bug sits in:
+
+<!-- coverage:start -->
+| Area | Where it is | What goes wrong there | Drills | Finished |
+|---|---|---|---|---|
+| routing | `events/urls.py` | A URL reaches the wrong view or no view at all | 1 | 0 |
+| middleware | `events/middleware.py` | Code that runs before every view gets something wrong, such as who the caller is | 1 | 0 |
+| view | `events/views.py` | Request handling: status codes, allowed methods, what is passed on, error handling | 4 | 0 |
+| serializer | `events/serializers.py` | The JSON shape: field names, missing fields, what is required, validation | 2 | 0 |
+| model | `events/models.py` | Data rules: choices, defaults, computed values, ordering | 2 | 0 |
+| service | `events/services.py` | Business rules: who gets a seat and who waits | 1 | 0 |
+| seed | `events/management/commands/seed_data.py` | The starting data is wrong, so correct code gives wrong answers | 1 | 0 |
+| settings | `gather/settings.py` | Configuration: something is switched off, missing or in the wrong order | none yet | 0 |
+
+9 drills in the bank (level 1: 2, level 2: 3, level 3: 2, level 4: 2).
+A drill with several bugs is counted under each area it touches.
+<!-- coverage:end -->
+
+To work on one area, name it when starting a drill: pick it in **Start
+drill**, or run `./drill next any view` in a Codespace.
+
 ## What is in this repository
 
 | Path | What it holds |
@@ -75,7 +99,8 @@ Most fixes are one line.
 | `bank/` | One folder per bug: the patch that breaks the app, the report, and the debrief. **Reading this folder spoils the drills.** |
 | `bank/dealt.json` | Which drills have been dealt, so the next one is new. |
 | `results/` | One file per finished drill, sent from the Codespace by `./drill done`. |
-| `tools/render_results.py` | Rebuilds the Results table above from `results/`. The Update results workflow runs it. |
+| `bank/areas.json` | The areas a bug can sit in, with the file each one means. |
+| `tools/render_readme.py` | Rebuilds the Results and coverage sections of this README. The Update README workflow runs it. |
 | `tools/make_drill.py` | Builds a drill from the app and one bank entry. The Start drill workflow runs it. |
 | `tools/capture_bug.py` | Turns edits in your working tree into a new bank entry. |
 | `tools/verify_bank.py` | Proves every bank entry is a fair drill. |
@@ -114,8 +139,8 @@ Open a Codespace on `main`, then:
    the fix, and the habit to take away.
 5. Run `python tools/verify_bank.py`, then commit and push.
 
-The category must be one of the choices in
-`.github/workflows/start-drill.yml`. To use a new one, add it there.
+The category must be an area listed in `bank/areas.json`. To use a new one,
+add it there and to the choices in `.github/workflows/start-drill.yml`.
 
 When a drill has bugs in more than one area, add an `areas` list to its
 `meta.json`, for example `"areas": ["routing", "view"]`. `./drill hint` shows
