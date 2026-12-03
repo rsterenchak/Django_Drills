@@ -104,6 +104,7 @@ jobs:
       - name: Show where to go
         env:
           BRANCH: ${{ steps.pick.outputs.branch }}
+          STALE: ${{ steps.pick.outputs.stale_branches }}
           TITLE: ${{ steps.pick.outputs.title }}
           LEVEL: ${{ steps.pick.outputs.level }}
           NOTE: ${{ steps.pick.outputs.note }}
@@ -119,5 +120,9 @@ jobs:
             if [ -n "$NOTE" ]; then
               echo
               echo "> $NOTE"
+            fi
+            if [ -n "$STALE" ]; then
+              echo
+              echo "> Delete any Codespace still open on a dropped drill: https://github.com/codespaces"
             fi
           } >> "$GITHUB_STEP_SUMMARY"

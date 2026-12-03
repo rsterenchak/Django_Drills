@@ -205,10 +205,7 @@ def main():
     notes = []
     if discarded:
         count = len(discarded)
-        notes.append(
-            f"Put back {count} unfinished drill{'s' if count != 1 else ''}; "
-            "delete any Codespace still open on them."
-        )
+        notes.append(f"Put back {count} unfinished drill{'s' if count != 1 else ''}.")
     if repeat:
         notes.append(
             "You have already seen every drill that matches, so this one is a repeat. "
