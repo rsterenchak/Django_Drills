@@ -32,12 +32,24 @@ and a debrief: where an efficient start would have looked, and the trail from
 the failing test to the cause. It also sends the result to the table above.
 `./drill reveal` before solving is logged as giving up.
 
-To drop a drill you have not finished and move to another one or another
-level, run **Start drill** again with **Drop drills I have not finished**
-ticked. The unfinished drill goes back into the bank as if it had never been
-dealt, its branch is deleted, and a different drill is dealt. Nothing is added
-to the results. Running **Start drill** without the tick deals a new drill and
-leaves the earlier one open.
+### The next drill, without leaving the Codespace
+
+Once a Codespace is open there is no need to come back here. In its terminal:
+
+| Command | What it does |
+|---|---|
+| `./drill next` | Deals another drill at the same level and switches the Codespace to it. |
+| `./drill next 3` | The same, at level 3. |
+| `./drill next any view` | Any level, in the `view` area. |
+
+After a finished drill this simply moves on. On a drill that is not finished
+it asks first, then drops it: the drill goes back into the bank as if it had
+never been dealt, and nothing is added to the results. Either way the old
+drill's branch is deleted and its edits are discarded.
+
+The same drop is available from this page: run **Start drill** with **Drop
+drills I have not finished** ticked. Without the tick, **Start drill** deals a
+new drill and leaves the earlier one open.
 
 Each drill is its own branch, named like `drill/L2-3fa9`. The branch has a
 single commit, so its history cannot show where the bug went in. Delete the
