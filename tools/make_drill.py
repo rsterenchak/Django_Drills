@@ -11,6 +11,11 @@ needs and nothing that gives the answer away in plain text.
 
 With --record the pick is appended to bank/dealt.json. With --github-output
 the branch name and a summary are written for the start-drill workflow.
+
+With --discard-open, every drill that was dealt but never finished is put
+back first: it leaves bank/dealt.json, so it counts as unseen again, and its
+branch is listed for the workflow to delete. The new pick avoids the drills
+just put back whenever the bank has another that matches.
 """
 
 import argparse
@@ -26,14 +31,28 @@ import zlib
 from datetime import datetime, timezone
 from pathlib import Path
 
-from common import DEALT, LOCKED, ROOT, apply_patch, copy_app, load_bank, load_dealt
+from common import (
+    DEALT,
+    LOCKED,
+    ROOT,
+    apply_patch,
+    copy_app,
+    is_open,
+    load_bank,
+    load_dealt,
+    load_results,
+)
 
 TEMPLATES = ROOT / "tools" / "drill_template"
 TIME_LIMIT_MINUTES = 60
 
 
-def pick(entries, dealt, level, category, bug_id):
-    """Choose an entry. Returns (entry, is_repeat, unseen_left_after)."""
+def pick(entries, dealt, level, category, bug_id, avoid=()):
+    """Choose an entry. Returns (entry, is_repeat, unseen_left_after).
+
+    `avoid` holds ids to steer away from: they are only picked when nothing
+    else matches.
+    """
     if bug_id:
         match = [e for e in entries if e["id"] == bug_id]
         if not match:
@@ -54,6 +73,9 @@ def pick(entries, dealt, level, category, bug_id):
     for record in dealt:
         last_dealt[record["id"]] = record["at"]
     unseen = [e for e in pool if e["id"] not in last_dealt]
+    fresh = [e for e in unseen if e["id"] not in avoid]
+    if fresh:
+        return random.choice(fresh), False, len(unseen) - 1
     if unseen:
         return random.choice(unseen), False, len(unseen) - 1
     oldest = min(pool, key=lambda e: last_dealt[e["id"]])
@@ -143,14 +165,32 @@ def main():
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--record", action="store_true", help="append the pick to bank/dealt.json")
     parser.add_argument("--github-output", action="store_true")
+    parser.add_argument(
+        "--discard-open",
+        action="store_true",
+        help="put back every dealt drill that has no result, then deal",
+    )
     args = parser.parse_args()
 
     entries = load_bank()
     dealt = load_dealt()
-    entry, repeat, unseen_left = pick(entries, dealt, args.level, args.category, args.id)
+
+    discarded = []
+    if args.discard_open:
+        results = load_results()
+        discarded = [record for record in dealt if is_open(record, results)]
+        dealt = [record for record in dealt if not is_open(record, results)]
+
+    entry, repeat, unseen_left = pick(
+        entries, dealt, args.level, args.category, args.id,
+        avoid={record["id"] for record in discarded},
+    )
     build(entry, args.out.resolve())
 
     branch = f"drill/L{entry['level']}-{entry['id']}"
+    # If the only match was a drill just put back, its branch is reused for
+    # the new deal and must not be deleted.
+    stale_branches = sorted({r["branch"] for r in discarded} - {branch})
     if args.record:
         dealt.append(
             {
@@ -163,6 +203,12 @@ def main():
         DEALT.write_text(json.dumps({"dealt": dealt}, indent=2) + "\n")
 
     notes = []
+    if discarded:
+        count = len(discarded)
+        notes.append(
+            f"Put back {count} unfinished drill{'s' if count != 1 else ''}; "
+            "delete any Codespace still open on them."
+        )
     if repeat:
         notes.append(
             "You have already seen every drill that matches, so this one is a repeat. "
@@ -184,6 +230,7 @@ def main():
             handle.write(f"title={entry['title']}\n")
             handle.write(f"level={entry['level']}\n")
             handle.write(f"note={' '.join(notes)}\n")
+            handle.write(f"stale_branches={' '.join(stale_branches)}\n")
 
 
 if __name__ == "__main__":

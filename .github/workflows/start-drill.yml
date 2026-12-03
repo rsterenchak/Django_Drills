@@ -31,6 +31,10 @@ on:
           - service
           - settings
           - seed
+      discard_open:
+        description: "Drop drills I have not finished and put them back in the bank"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -48,9 +52,14 @@ jobs:
         env:
           LEVEL: ${{ inputs.level }}
           CATEGORY: ${{ inputs.category }}
+          DISCARD_OPEN: ${{ inputs.discard_open }}
         run: |
+          extra=""
+          if [ "$DISCARD_OPEN" = "true" ]; then
+            extra="--discard-open"
+          fi
           python3 tools/make_drill.py \
-            --level "$LEVEL" --category "$CATEGORY" \
+            --level "$LEVEL" --category "$CATEGORY" $extra \
             --out "$RUNNER_TEMP/drill" --record --github-output
 
       - name: Push the drill branch
@@ -81,6 +90,16 @@ jobs:
             sleep 3
           done
           exit 1
+
+      - name: Delete the branches of drills that were put back
+        if: steps.pick.outputs.stale_branches != ''
+        env:
+          STALE: ${{ steps.pick.outputs.stale_branches }}
+        run: |
+          for branch in $STALE; do
+            # A branch that is already gone is not an error.
+            git push origin --delete "$branch" || echo "$branch was already deleted."
+          done
 
       - name: Show where to go
         env:

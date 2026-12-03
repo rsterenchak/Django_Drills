@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "app"
 BANK = ROOT / "bank"
 DEALT = BANK / "dealt.json"
+RESULTS = ROOT / "results"
 
 LEVELS = [1, 2, 3, 4]
 
@@ -85,3 +86,18 @@ def load_dealt():
     if DEALT.exists():
         return json.loads(DEALT.read_text())["dealt"]
     return []
+
+
+def load_results():
+    return [json.loads(path.read_text()) for path in sorted(RESULTS.glob("*.json"))]
+
+
+def is_open(record, results):
+    """True when a dealt drill has no result yet.
+
+    A result only closes a deal made before it, so a drill that was finished
+    once and then dealt again as a repeat counts as open again.
+    """
+    return not any(
+        r["id"] == record["id"] and r["finished_at"] >= record["at"] for r in results
+    )

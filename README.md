@@ -32,6 +32,13 @@ and a debrief: where an efficient start would have looked, and the trail from
 the failing test to the cause. It also sends the result to the table above.
 `./drill reveal` before solving is logged as giving up.
 
+To drop a drill you have not finished and move to another one or another
+level, run **Start drill** again with **Drop drills I have not finished**
+ticked. The unfinished drill goes back into the bank as if it had never been
+dealt, its branch is deleted, and a different drill is dealt. Nothing is added
+to the results. Running **Start drill** without the tick deals a new drill and
+leaves the earlier one open.
+
 Each drill is its own branch, named like `drill/L2-3fa9`. The branch has a
 single commit, so its history cannot show where the bug went in. Delete the
 branch and its Codespace when you are finished with them.
