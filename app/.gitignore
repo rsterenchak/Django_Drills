@@ -2,6 +2,6 @@ __pycache__/
 *.pyc
 db.sqlite3
 .pytest_cache/
-.drill/started_at
-.drill/hint_used
-.drill/result.json
+.drill/*
+!.drill/meta.json
+!.drill/key

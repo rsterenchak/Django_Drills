@@ -23,9 +23,9 @@ that every test passes.
 | `./drill test` | Runs the tests. The clock starts the first time you run it. |
 | `./drill test -x -k rsvp` | Anything after `test` is passed to pytest. |
 | `./drill status` | Time used and time left. |
-| `./drill done` | Checks your fix. When everything passes it shows your time and the debrief. |
+| `./drill done` | Checks your fix. When everything passes it shows your time and the debrief, and logs the result. |
 | `./drill hint` | Names the area of the code the bug is in. Recorded against your result. |
-| `./drill reveal` | Gives up: shows the debrief and the reference fix. |
+| `./drill reveal` | Gives up: shows the debrief and the reference fix. Logged as given up if you have not solved it yet. |
 
 To poke at the running app:
 

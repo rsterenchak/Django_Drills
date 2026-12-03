@@ -6,14 +6,20 @@
     ./drill done                 check your fix; on success, show the debrief
     ./drill hint                 name the area of the code the bug is in
     ./drill reveal               give up: show the debrief and the reference fix
+
+Finishing a drill, by solving it or by revealing the answer, sends one result
+to the log in the repository's README.
 """
 
 import base64
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import time
+import urllib.error
+import urllib.request
 import zlib
 from pathlib import Path
 
@@ -22,7 +28,9 @@ STATE = HERE / ".drill"
 META = json.loads((STATE / "meta.json").read_text())
 STARTED = STATE / "started_at"
 HINTED = STATE / "hint_used"
+TEST_RUNS = STATE / "test_runs"
 RESULT = STATE / "result.json"
+SENT = STATE / "result_sent"
 
 
 def key():
@@ -59,6 +67,10 @@ def run_pytest(extra):
     return subprocess.run([sys.executable, "-m", "pytest", *extra], cwd=HERE).returncode
 
 
+def test_runs():
+    return int(TEST_RUNS.read_text()) if TEST_RUNS.exists() else 0
+
+
 def edited_locked_files():
     edited = []
     for name, digest in META["locked"].items():
@@ -75,8 +87,93 @@ def changed_files():
     return [line[3:] for line in result.stdout.splitlines() if not line[3:].startswith(".drill/")]
 
 
+def repository():
+    """The owner/name of the repository this drill came from, or None."""
+    if os.environ.get("GITHUB_REPOSITORY"):
+        return os.environ["GITHUB_REPOSITORY"]
+    remote = subprocess.run(
+        ["git", "remote", "get-url", "origin"], cwd=HERE, capture_output=True, text=True
+    ).stdout.strip()
+    if "github.com" not in remote:
+        return None
+    return remote.split("github.com")[-1].lstrip(":/").removesuffix(".git")
+
+
+def record(outcome):
+    """Write this drill's result, once. The first outcome is the one that stands:
+    solving a drill after revealing its answer does not turn it into a solve."""
+    if RESULT.exists():
+        return json.loads(RESULT.read_text())
+    used = elapsed()
+    result = {
+        "id": META["id"],
+        "level": META["level"],
+        "title": META["title"],
+        "area": key()["category"],
+        "outcome": outcome,
+        "seconds": used,
+        "within_limit": used <= META["minutes"] * 60,
+        "hint_used": HINTED.exists(),
+        "test_runs": test_runs(),
+        "files_changed": changed_files(),
+        "finished_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    }
+    RESULT.write_text(json.dumps(result, indent=2) + "\n")
+    return result
+
+
+def send(result):
+    """Add the result to the log on the main branch. Returns a line to print.
+
+    The result goes up as a new file under results/, so nothing has to be
+    read or merged first. A workflow on main turns those files into the table
+    in the README.
+    """
+    if SENT.exists():
+        return "Result already in the log."
+    token = os.environ.get("GITHUB_TOKEN")
+    repo = repository()
+    if not token or not repo:
+        return "Result kept in .drill/result.json. It is only sent to the log from a Codespace."
+
+    name = result["finished_at"].replace(":", "-") + "-" + result["id"] + ".json"
+    body = json.dumps(
+        {
+            "message": f"Result: level {result['level']} drill {result['id']}",
+            "branch": "main",
+            "content": base64.b64encode((json.dumps(result, indent=2) + "\n").encode()).decode(),
+        }
+    ).encode()
+    request = urllib.request.Request(
+        f"https://api.github.com/repos/{repo}/contents/results/{name}",
+        data=body,
+        method="PUT",
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/vnd.github+json",
+            "User-Agent": "drill",
+        },
+    )
+    try:
+        urllib.request.urlopen(request, timeout=20)
+    except urllib.error.HTTPError as problem:
+        detail = problem.read().decode(errors="replace")[:200]
+        return (
+            f"Could not send the result to the log (HTTP {problem.code}: {detail}).\n"
+            "It is kept in .drill/result.json; run ./drill done again to retry."
+        )
+    except OSError as problem:
+        return (
+            f"Could not send the result to the log ({problem}).\n"
+            "It is kept in .drill/result.json; run ./drill done again to retry."
+        )
+    SENT.write_text("1")
+    return f"Result sent. It appears in the README of {repo} in about a minute."
+
+
 def cmd_test(extra):
     start_clock()
+    TEST_RUNS.write_text(str(test_runs() + 1))
     code = run_pytest(extra)
     print()
     print_time()
@@ -114,28 +211,18 @@ def cmd_done(_):
         print_time()
         return 1
 
-    used = elapsed()
-    within = used <= META["minutes"] * 60
-    files = changed_files()
-    RESULT.write_text(
-        json.dumps(
-            {
-                "id": META["id"],
-                "level": META["level"],
-                "seconds": used,
-                "within_limit": within,
-                "hint_used": HINTED.exists(),
-                "files_changed": files,
-            },
-            indent=2,
-        )
-        + "\n"
-    )
+    result = record("solved")
+    files = result["files_changed"]
 
     print("\n" + "=" * 64)
-    print(f"Solved in {clock(used)}" + ("" if within else f" (over the {META['minutes']}-minute limit)")
-          + (", with a hint." if HINTED.exists() else "."))
+    if result["outcome"] == "solved":
+        over = "" if result["within_limit"] else f" (over the {META['minutes']}-minute limit)"
+        hint = ", with a hint." if result["hint_used"] else "."
+        print(f"Solved in {clock(result['seconds'])}{over}{hint}")
+    else:
+        print("Every test passes. This drill is logged as given up, because the answer was revealed first.")
     print("You changed: " + (", ".join(files) if files else "nothing?"))
+    print(send(result))
     print("=" * 64 + "\n")
     print(key()["debrief"])
     print("\nCompare your change with the reference fix: ./drill reveal")
@@ -144,6 +231,9 @@ def cmd_done(_):
 
 def cmd_reveal(_):
     answer = key()
+    if not RESULT.exists():
+        start_clock()
+        print(send(record("gave up")) + "\n")
     print(answer["debrief"])
     print("\n" + "=" * 64)
     print("The bug, as a diff. Lines starting with '-' are the working code;")

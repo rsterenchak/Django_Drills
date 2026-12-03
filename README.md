@@ -8,6 +8,16 @@ minutes.
 The app is **Gather**, a small events platform: people publish events, others
 take a seat or join the waitlist. Its contract is in [`app/API.md`](app/API.md).
 
+## Results
+
+<!-- results:start -->
+No drills finished yet. The first result appears here about a minute after `./drill done`.
+<!-- results:end -->
+
+Finishing a drill in its Codespace adds a row here about a minute later. Time
+is measured from the first `./drill test` to the `./drill done` that passes.
+"Test runs" counts how often the suite was run on the way.
+
 ## Start a drill
 
 1. Open the **Actions** tab, choose **Start drill**, then **Run workflow**.
@@ -19,7 +29,8 @@ take a seat or join the waitlist. Its contract is in [`app/API.md`](app/API.md).
 
 `./drill done` checks the fix. When every test passes it shows the time taken
 and a debrief: where an efficient start would have looked, and the trail from
-the failing test to the cause.
+the failing test to the cause. It also sends the result to the table above.
+`./drill reveal` before solving is logged as giving up.
 
 Each drill is its own branch, named like `drill/L2-3fa9`. The branch has a
 single commit, so its history cannot show where the bug went in. Delete the
@@ -44,6 +55,8 @@ Most fixes are one line.
 | `app/` | The working app. Every test passes here. |
 | `bank/` | One folder per bug: the patch that breaks the app, the report, and the debrief. **Reading this folder spoils the drills.** |
 | `bank/dealt.json` | Which drills have been dealt, so the next one is new. |
+| `results/` | One file per finished drill, sent from the Codespace by `./drill done`. |
+| `tools/render_results.py` | Rebuilds the Results table above from `results/`. The Update results workflow runs it. |
 | `tools/make_drill.py` | Builds a drill from the app and one bank entry. The Start drill workflow runs it. |
 | `tools/capture_bug.py` | Turns edits in your working tree into a new bank entry. |
 | `tools/verify_bank.py` | Proves every bank entry is a fair drill. |
